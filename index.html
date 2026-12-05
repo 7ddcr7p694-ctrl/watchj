@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Clock & Tally Lamp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #FFFFFF;
+      --text-color: #000000;
+      --subtext-color: #666666;
+      --divider-color: #E5E5E5;
+      --btn-bg: #FFFFFF;
+      --btn-text: #000000;
+      --btn-border: #000000;
+      --btn-hover: #F2F2F2;
+      --btn-primary-bg: #000000;
+      --btn-primary-text: #FFFFFF;
+      --btn-primary-hover: #222222;
+      --tally-color: #FF0000;
+      --tally-width: 18px;
+    }
+
+    body.dark-mode {
+      --bg-color: #000000;
+      --text-color: #FFFFFF;
+      --subtext-color: #888888;
+      --divider-color: #262626;
+      --btn-bg: #000000;
+      --btn-text: #FFFFFF;
+      --btn-border: #FFFFFF;
+      --btn-hover: #1A1A1A;
+      --btn-primary-bg: #FFFFFF;
+      --btn-primary-text: #000000;
+      --btn-primary-hover: #E0E0E0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: hidden;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    /* 탈리 램프 프레임 */
+    #tally-frame {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      border: var(--tally-width) solid transparent;
+    }
+
+    #tally-frame.active {
+      border-color: var(--tally-color);
+    }
+
+    /* 16:10 레이아웃 컨테이너 */
+    .studio-container {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3.5vh 4vw;
+      position: relative;
+    }
+
+    .clock-section {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .section-label {
+      font-size: clamp(0.85rem, 1.3vw, 1.25rem);
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      color: var(--subtext-color);
+      margin-bottom: 1.2vh;
+      text-transform: uppercase;
+    }
+
+    .time-display {
+      font-size: clamp(4.5rem, 12.8vw, 13.5rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stopwatch-display {
+      font-size: clamp(3.5rem, 10.2vw, 11rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stopwatch-ms {
+      font-size: 0.62em;
+    }
+
+    .divider {
+      width: 86%;
+      height: 2px;
+      background-color: var(--divider-color);
+    }
+
+    /* 우측 하단 컨트롤 패널 */
+    .controls {
+      position: fixed;
+      right: calc(var(--tally-width) + 20px);
+      bottom: calc(var(--tally-width) + 20px);
+      display: flex;
+      gap: 10px;
+      z-index: 10000;
+    }
+
+    .btn {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: 8px;
+      border: 2px solid var(--btn-border);
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      cursor: pointer;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .btn:hover {
+      background-color: var(--btn-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background-color: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--btn-primary-hover);
+    }
+  </style>
+</head>
+<body>
+  <div id="tally-frame"></div>
+
+  <main class="studio-container">
+    <section class="clock-section">
+      <div class="section-label">CURRENT TIME</div>
+      <div id="current-time" class="time-display">00:00:00</div>
+    </section>
+
+    <div class="divider"></div>
+
+    <section class="clock-section">
+      <div class="section-label">STOPWATCH</div>
+      <div class="stopwatch-display">
+        <span id="sw-main">00:00:00</span><span id="sw-ms" class="stopwatch-ms">.000</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="controls">
+    <button type="button" id="theme-btn" class="btn" onclick="toggleTheme()">다크모드</button>
+    <button type="button" id="start-stop-btn" class="btn btn-primary" onclick="toggleStopwatch()">시작</button>
+    <button type="button" id="reset-btn" class="btn" onclick="resetStopwatch()">초기화</button>
+  </div>
+
+  <script>
+    const currentTimeEl = document.getElementById('current-time');
+    const swMainEl = document.getElementById('sw-main');
+    const swMsEl = document.getElementById('sw-ms');
+    const tallyFrameEl = document.getElementById('tally-frame');
+    const startStopBtn = document.getElementById('start-stop-btn');
+    const themeBtn = document.getElementById('theme-btn');
+
+    let isRunning = false;
+    let startTime = 0;
+    let elapsedBeforePause = 0;
+    let rafId = null;
+
+    function pad2(num) {
+      return String(num).padStart(2, '0');
+    }
+
+    function pad3(num) {
+      return String(num).padStart(3, '0');
+    }
+
+    // 현재 시각 업데이트
+    function updateCurrentTime() {
+      const now = new Date();
+      const h = pad2(now.getHours());
+      const m = pad2(now.getMinutes());
+      const s = pad2(now.getSeconds());
+      currentTimeEl.textContent = `${h}:${m}:${s}`;
+    }
+
+    setInterval(updateCurrentTime, 100);
+    updateCurrentTime();
+
+    // 스탑워치 표시 포맷팅
+    function renderStopwatch(msTotal) {
+      const totalSeconds = Math.floor(msTotal / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const milliseconds = Math.floor(msTotal % 1000);
+
+      swMainEl.textContent = `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+      swMsEl.textContent = `.${pad3(milliseconds)}`;
+    }
+
+    function tick() {
+      if (!isRunning) return;
+      const now = performance.now();
+      const currentElapsed = elapsedBeforePause + (now - startTime);
+      renderStopwatch(currentElapsed);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function toggleStopwatch() {
+      if (isRunning) {
+        // 멈춤
+        isRunning = false;
+        elapsedBeforePause += performance.now() - startTime;
+        if (rafId) cancelAnimationFrame(rafId);
+        startStopBtn.textContent = '시작';
+        tallyFrameEl.classList.remove('active');
+      } else {
+        // 시작
+        isRunning = true;
+        startTime = performance.now();
+        startStopBtn.textContent = '멈춤';
+        tallyFrameEl.classList.add('active');
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function resetStopwatch() {
+      isRunning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      startTime = 0;
+      elapsedBeforePause = 0;
+      renderStopwatch(0);
+      startStopBtn.textContent = '시작';
+      tallyFrameEl.classList.remove('active');
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark-mode');
+      themeBtn.textContent = isDark ? '라이트모드' : '다크모드';
+    }
+
+    // 키보드 단축키 (Space: 시작/멈춤, R: 초기화, D: 다크모드)
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleStopwatch();
+      } else if (e.key === 'r' || e.key === 'R') {
+        resetStopwatch();
+      } else if (e.key === 'd' || e.key === 'D') {
+        toggleTheme();
+      }
+    });
+  </script>
+</body>
+</html>
